@@ -1,3 +1,4 @@
+import { live as qtraceLive } from "./qtrace.mjs";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -281,6 +282,12 @@ app.post(
 );
 
 app.use(express.json({ limit: "200kb" }));
+
+app.get("/api/qtrace/live", async (_request, response) => {
+  const result = await qtraceLive();
+  response.set("Cache-Control", result.headers.get("cache-control"));
+  response.type("application/json").send(await result.text());
+});
 
 app.get("/api/health", async (_request, response) => {
   const database = await store.health().catch(() => ({
@@ -585,6 +592,10 @@ app.post("/api/payments/checkout", requireAuth, async (request, response, next) 
   } catch (error) {
     next(error);
   }
+});
+
+app.get("/qtrace", (_request, response) => {
+  response.sendFile(path.join(distDirectory, "qtrace.html"));
 });
 
 app.use(express.static(distDirectory, { maxAge: config.nodeEnv === "production" ? "1h" : 0 }));
