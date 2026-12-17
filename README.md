@@ -332,3 +332,23 @@ An automatic team is the complete unordered set of coauthors on a paper.
 Custom teams count papers shared by at least two selected researchers.
 The page is public on a public deployment. Custom teams and watchlists
 are browser-local and are never submitted to the API.
+
+### Rank lower bounds
+
+The default QTrace view (`/qtrace/#ranks`) shows elliptic curves over Q.
+`GET /api/qtrace/ranks` reads the public ICARM database, keeps the highest
+certified lower bound per rational isomorphism key and returns compact
+[id, lower bound, UTC registration timestamp, submitter] rows. Tied records
+share a place. Periods use UTC registration days ending on the feed date.
+Search and lower-bound filters preserve places within the selected period.
+
+The board checks the feed hourly while visible, with a browser cache and
+an embedded 2026-12-17 fallback. ICARM verifies independence. A lower bound
+is not an exact rank. Discoverer, team, AI and milestone entries are a
+reviewed subset in `public/qtrace-ranks.js`. Check the linked curve comments
+and [Dujella's record history](https://dujella.github.io/tors/rankhist.html)
+before extending them. Submitter names alone are insufficient for attribution.
+
+This research made use of the [Elliptic Curve Rank Leaderboard](https://elliptic-rank.icarm.cloud/),
+maintained by the Institute for Computer-Aided Reasoning in Mathematics
+(ICARM) under NSF Grant DMS 2425401.
