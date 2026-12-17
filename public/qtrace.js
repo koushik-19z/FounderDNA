@@ -322,14 +322,21 @@
   }
   function docs(){
     panel.innerHTML=`<section class="docs method"><h2>집계 기준과 출처</h2>
-    <h3>랭크 하한</h3><p>유리수체 위 곡선은 ICARM의 동형류 키로 구분하고, 증명된 하한이 같은 곡선은 공동 순위로 표시합니다. 하한은 정확한 랭크와 다를 수 있습니다. 기간은 조회 자료의 UTC 날짜를 포함한 등록일 기준입니다. 제출자와 발견자는 다를 수 있습니다. 발견자·팀·AI는 공개 기록에서 기여를 대조한 일부 사례만 집계합니다. 자료가 없는 경우 미확인으로 남깁니다. 곡선 자료는 최대 한 시간 동안 재사용하며 갱신 실패 시 저장본을 유지합니다.</p>
+    <h3>랭크 하한과 검증 범위</h3><p>예를 들어 ≥ 22는 랭크가 적어도 22라는 뜻입니다. 정확한 랭크는 더 높을 수 있습니다. ICARM이 점의 독립성을 검증하며 QTrace는 공개 자료의 형식과 점 개수를 검사합니다.</p>
+    <dl class="qr-classes">
+      <dt lang="en">reported</dt><dd>ICARM에 등재된 하한입니다. 현재 곡선 목록은 모두 이 등급입니다.</dd>
+      <dt lang="en">verified</dt><dd>QTrace가 증거를 직접 재검산하고 그 결과를 확인한 경우에만 적용합니다.</dd>
+      <dt lang="en">hypothesis</dt><dd>추가 검증이 필요한 가설입니다. 하한 집계에서 제외합니다.</dd>
+    </dl>
+    <h3>곡선과 기록의 출처</h3><p>유리수체 위 곡선은 ICARM 동형류별로 가장 높은 하한을 한 건씩 표시합니다. 기간은 자료 확인일을 포함한 UTC 등록일 기준입니다. 검색과 하한 필터를 적용해도 순위는 선택한 기간을 기준으로 유지합니다. 결과 저장에는 모든 페이지의 조회 결과와 출처가 포함됩니다. 좌표와 증명서는 포함되지 않습니다.</p>
+    <p>제출자와 발견자는 다를 수 있습니다. 발견자·팀·AI 사용 정보는 출처를 검토한 일부 기록에만 표시합니다. AI 사용은 원문에 기재된 내용이며, 제품명만 확인된 기록과 모델까지 확인된 기록은 따로 셉니다. 연표는 최초 발견 시점이나 우선권을 확정하지 않습니다.</p>
     <div class="links">${external('https://elliptic-rank.icarm.cloud/','ICARM · NSF DMS 2425401')}${external('https://dujella.github.io/tors/rankhist.html','Dujella 역대 기록')}</div>
     <h3>논문 범위</h3><p>2020년부터 arXiv 정수론(math.NT) 또는 대수기하(math.AG)에 등록된 글 중 제목에 elliptic curve 또는 elliptic curves가 들어간 글을 수집합니다. 하이픈 표기도 포함합니다. 철회된 글은 제외하고 개정판은 같은 논문으로 묶습니다. 동료 심사를 마치지 않은 원고도 포함됩니다.</p>
     <h3>연구자 순위</h3><p>선택한 기간에 처음 등록된 논문을 공저자마다 한 편씩 셉니다. 동수는 공동 순위이며 최근 등록일, 이름 순으로 나열합니다. 주제 필터는 제목 키워드를 사용하며 검색과 함께 표시할 행만 줄입니다. 90일 변동은 ${pretty(cutoff)}까지의 순위를 당시 등록된 논문 수로 재계산한 값과 비교합니다. 저자명 표기를 기준으로 하므로 동명이인이나 표기 차이가 있을 수 있습니다. 연구의 질과 수상 가능성을 평가하지 않습니다.</p>
     <h3>팀 순위</h3><p>공저 팀은 두 명 이상인 논문의 저자명 전체가 같을 때 한 팀으로 묶습니다. 저자 순서는 무시하며, 연구실이나 소속을 추정하지 않습니다. 내 팀은 직접 지정한 연구자 중 두 명 이상이 함께 쓴 논문을 팀별로 한 번씩 셉니다. 외부 공저자도 허용합니다. 두 순위표는 따로 계산하며 공동 논문이 없는 팀은 순위를 매기지 않습니다. 팀을 만들면 관심 목록에 자동으로 추가됩니다. 직접 만든 팀과 관심 목록은 이 브라우저에만 저장됩니다.</p>
     <h3>GitHub 연결</h3><p>논문 본문·메타데이터나 저장소의 설명으로 확인한 연결만 표시합니다. 참고한 다른 연구자의 코드도 포함합니다. 연결이 없는 경우 대시로 표시합니다. 공개 저장소 ${archive.repos.length}개의 푸시 시각, 스타, 포크 수를 갱신하며 새 저장소 연결은 검토 후 추가합니다.</p>
     <h3>자료 확인 시각</h3><p>arXiv · ${time(archive.pa)}<br>GitHub · 각 저장소에서 마지막 확인 시각을 볼 수 있습니다. 초기 자료는 ${time(archive.seed.checked)} 기준입니다.</p>
-    <p>사이트를 보는 동안 5분마다 공개 자료를 확인합니다. GitHub 응답은 최대 1시간 재사용하며 실패한 출처는 직전 자료를 유지합니다. 오프라인 파일은 수록 자료만 사용합니다.</p>
+    <p>해당 화면을 보는 동안 ICARM은 1시간마다, 논문과 GitHub 자료는 5분마다 갱신을 요청합니다. GitHub 응답은 최대 1시간 재사용하며 실패한 출처는 직전 자료를 유지합니다. 오프라인 파일은 수록 자료만 사용합니다.</p>
     <div class="links">${external('https://arxiv.org/list/math.NT/recent','arXiv 정수론')}${external('https://arxiv.org/list/math.AG/recent','arXiv 대수기하')}${external('https://docs.github.com/en/rest/repos/repos','GitHub API')}${external('https://github.com/whydumb/site','QTrace 원본')}</div></section>`
   }
 
@@ -393,7 +400,7 @@
   const ranks=window.createRankBoard({panel,esc,external,clean,num,time})
   function draw(){
     const [key,id,action]=location.hash.slice(1).split('/')
-    const titles={ranks:'타원곡선 랭크 하한',leaders:'타원곡선 연구 리더보드',person:'연구자 프로필',teams:'타원곡선 연구팀 리더보드',myteams:'내 팀 리더보드',team:'연구팀 프로필',hours:'논문 추이와 순위 변동',library:'타원곡선 논문',github:'GitHub 저장소',logs:'연구 활동 로그',watch:'관심 목록',method:'집계 기준과 출처'}
+    const titles={ranks:'타원곡선 연구 아카이브',leaders:'연구자별 논문 수',person:'연구자 프로필',teams:'연구팀별 논문 수',myteams:'내 팀 논문 수',team:'연구팀 프로필',hours:'논문 추이와 순위 변동',library:'타원곡선 논문',github:'GitHub 저장소',logs:'연구 활동 로그',watch:'관심 목록',method:'집계 기준과 출처'}
     view=Object.hasOwn(titles,key)?key:'ranks'
     for(const a of document.querySelectorAll('#tabs a')){
       if(a.id===(view==='person'?'leaders':['team','myteams'].includes(view)?'teams':view))a.setAttribute('aria-current','page')
