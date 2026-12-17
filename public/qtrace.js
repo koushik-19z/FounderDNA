@@ -25,6 +25,9 @@
     return `<button class="fav" data-star="${esc(key)}" aria-pressed="${active(key)}" aria-label="${esc(name)} 관심 ${active(key)?'해제':'등록'}" title="관심 목록">${active(key)?'★':'☆'}</button>`
   }
   function authors(p){return p.authors.map(n=>`<a href="${memberLink(n)}">${esc(n)}</a>`).join(' · ')}
+  function researchSummary(){
+    return `연구자 ${num(people.length)}명   ·   공저 팀 ${num(teams.length)}개   ·   논문 ${num(archive.papers.length)}편   ·   GitHub ${num(archive.repos.length)}개`
+  }
   function rebuild(){
     end=Number(archive.pa.slice(0,4))
     cutoff=new Date(Date.parse(archive.pa)-90*86400000).toISOString().slice(0,10)
@@ -36,7 +39,7 @@
     people=standings(2020);byName=new Map(people.map(s=>[s.name,s]))
     teams=standings(2020,'teams');mine=standings(2020,'myteams')
     byTeam=new Map([...teams,...mine].map(s=>[s.key,s]))
-    $('#summary').textContent=`연구자 ${num(people.length)}명   ·   공저 팀 ${num(teams.length)}개   ·   논문 ${num(archive.papers.length)}편   ·   GitHub ${num(archive.repos.length)}개`
+    if(view!=='ranks')$('#summary').textContent=researchSummary()
   }
   const teamStore='qtrace:elliptic:teams'
   const roster=read(teamStore,[])
@@ -319,6 +322,8 @@
   }
   function docs(){
     panel.innerHTML=`<section class="docs method"><h2>집계 기준과 출처</h2>
+    <h3>랭크 하한</h3><p>유리수체 위 곡선은 ICARM의 동형류 키로 구분하고, 증명된 하한이 같은 곡선은 공동 순위로 표시합니다. 하한은 정확한 랭크와 다를 수 있습니다. 기간은 조회 자료의 UTC 날짜를 포함한 등록일 기준입니다. 제출자와 발견자는 다를 수 있습니다. 발견자·팀·AI는 공개 기록에서 기여를 대조한 일부 사례만 집계합니다. 자료가 없는 경우 미확인으로 남깁니다. 곡선 자료는 최대 한 시간 동안 재사용하며 갱신 실패 시 저장본을 유지합니다.</p>
+    <div class="links">${external('https://elliptic-rank.icarm.cloud/','ICARM · NSF DMS 2425401')}${external('https://dujella.github.io/tors/rankhist.html','Dujella 역대 기록')}</div>
     <h3>논문 범위</h3><p>2020년부터 arXiv 정수론(math.NT) 또는 대수기하(math.AG)에 등록된 글 중 제목에 elliptic curve 또는 elliptic curves가 들어간 글을 수집합니다. 하이픈 표기도 포함합니다. 철회된 글은 제외하고 개정판은 같은 논문으로 묶습니다. 동료 심사를 마치지 않은 원고도 포함됩니다.</p>
     <h3>연구자 순위</h3><p>선택한 기간에 처음 등록된 논문을 공저자마다 한 편씩 셉니다. 동수는 공동 순위이며 최근 등록일, 이름 순으로 나열합니다. 주제 필터는 제목 키워드를 사용하며 검색과 함께 표시할 행만 줄입니다. 90일 변동은 ${pretty(cutoff)}까지의 순위를 당시 등록된 논문 수로 재계산한 값과 비교합니다. 저자명 표기를 기준으로 하므로 동명이인이나 표기 차이가 있을 수 있습니다. 연구의 질과 수상 가능성을 평가하지 않습니다.</p>
     <h3>팀 순위</h3><p>공저 팀은 두 명 이상인 논문의 저자명 전체가 같을 때 한 팀으로 묶습니다. 저자 순서는 무시하며, 연구실이나 소속을 추정하지 않습니다. 내 팀은 직접 지정한 연구자 중 두 명 이상이 함께 쓴 논문을 팀별로 한 번씩 셉니다. 외부 공저자도 허용합니다. 두 순위표는 따로 계산하며 공동 논문이 없는 팀은 순위를 매기지 않습니다. 팀을 만들면 관심 목록에 자동으로 추가됩니다. 직접 만든 팀과 관심 목록은 이 브라우저에만 저장됩니다.</p>
@@ -345,13 +350,17 @@
     if(rows.size<700)throw Error('Incomplete feed')
     return [...rows.values()]
   }
+  let lastFailures=[], researchBusy=false
   function syncLabel(checked,failed=[]){
+    lastFailures=failed
+    if(view==='ranks')return
     $('#fresh').textContent=`${location.protocol==='file:'?'오프라인 자료':'5분마다 확인'} · ${time(checked)}${failed.length?' · '+failed.join(', ')+' 저장본 사용':''}`
   }
   async function refresh(manual=false){
+    if(view==='ranks')return ranks.refresh(manual)
     const button=$('#reload')
-    if(button.disabled||location.protocol==='file:')return
-    button.disabled=true;lastCheck=Date.now()
+    if(researchBusy||location.protocol==='file:')return
+    researchBusy=true;button.disabled=true;lastCheck=Date.now()
     $('#fresh').textContent='arXiv와 GitHub 확인 중…'
     try{
       const response=await fetch('/api/qtrace/live',{signal:AbortSignal.timeout(35000)})
@@ -377,20 +386,26 @@
       if(n<archive.repos.length)failed.push('GitHub '+(archive.repos.length-n)+'개')
       archive.checked=checked
       rebuild();syncLabel(checked,failed);save(cacheKey,archive)
-      if(manual||!panel.contains(document.activeElement))draw()
-    }catch{$('#fresh').textContent='연결 지연 · 저장 자료 표시 · '+time(archive.checked||archive.seed.checked)}
-    finally{button.disabled=false}
+      if(view!=='ranks'&&(manual||!panel.contains(document.activeElement)))draw()
+    }catch{lastFailures=['연결 지연'];if(view!=='ranks')$('#fresh').textContent='연결 지연 · 저장 자료 표시 · '+time(archive.checked||archive.seed.checked)}
+    finally{researchBusy=false;if(view!=='ranks')button.disabled=false}
   }
+  const ranks=window.createRankBoard({panel,esc,external,clean,num,time})
   function draw(){
     const [key,id,action]=location.hash.slice(1).split('/')
-    const titles={leaders:'타원곡선 연구 리더보드',person:'연구자 프로필',teams:'타원곡선 연구팀 리더보드',myteams:'내 팀 리더보드',team:'연구팀 프로필',hours:'논문 추이와 순위 변동',library:'타원곡선 논문',github:'GitHub 저장소',logs:'연구 활동 로그',watch:'관심 목록',method:'집계 기준과 출처'}
-    view=Object.hasOwn(titles,key)?key:'leaders'
+    const titles={ranks:'타원곡선 랭크 하한',leaders:'타원곡선 연구 리더보드',person:'연구자 프로필',teams:'타원곡선 연구팀 리더보드',myteams:'내 팀 리더보드',team:'연구팀 프로필',hours:'논문 추이와 순위 변동',library:'타원곡선 논문',github:'GitHub 저장소',logs:'연구 활동 로그',watch:'관심 목록',method:'집계 기준과 출처'}
+    view=Object.hasOwn(titles,key)?key:'ranks'
     for(const a of document.querySelectorAll('#tabs a')){
       if(a.id===(view==='person'?'leaders':['team','myteams'].includes(view)?'teams':view))a.setAttribute('aria-current','page')
       else a.removeAttribute('aria-current')
     }
     $('h1').textContent=titles[view]
     document.title=titles[view]+' · QTrace'
+    if(view==='ranks')return ranks.show()
+    $('#reload').disabled=researchBusy
+    $('#summary').textContent=researchSummary()
+    if(researchBusy)$('#fresh').textContent='arXiv와 GitHub 확인 중…'
+    else syncLabel(archive.checked||archive.seed.checked,lastFailures)
     if(view==='person'||view==='team'){
       let name='';try{name=decodeURIComponent(id)}catch{}
       if(view==='team')return teamPage(name,action==='code')
@@ -407,6 +422,7 @@
     term=state?.term||'';mode=state?.mode||'rank';topic=state?.topic||'';year=state?.year||2020;page=state?.page||0
     if(/^#library\/\d{4}$/.test(location.hash)){term='';topic='';page=0}
     draw();window.scrollTo(0,0)
+    if(view!=='ranks'&&Date.now()-lastCheck>=300000)refresh()
   }
   panel.addEventListener('click',e=>{
     const b=e.target.closest('[data-star]')
@@ -438,7 +454,7 @@
     draw()
     if(location.protocol==='file:'){$('#reload').hidden=true;return}
     $('#reload').onclick=()=>refresh(true)
-    const check=()=>{if(!document.hidden&&Date.now()-lastCheck>=300000)refresh()}
+    const check=()=>{if(!document.hidden){if(view==='ranks')ranks.refresh(false);else if(Date.now()-lastCheck>=300000)refresh()}}
     document.addEventListener('visibilitychange',check)
     setInterval(check,15000);check()
   }

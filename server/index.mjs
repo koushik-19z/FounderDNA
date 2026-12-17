@@ -1,3 +1,4 @@
+import { rankFeed } from "./qtrace-ranks.mjs";
 import { live as qtraceLive } from "./qtrace.mjs";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import path from "node:path";
@@ -282,6 +283,16 @@ app.post(
 );
 
 app.use(express.json({ limit: "200kb" }));
+
+app.get("/api/qtrace/ranks", async (_request, response) => {
+  try {
+    const data = await rankFeed();
+    response.set("Cache-Control", "public, max-age=300, s-maxage=3600, stale-if-error=86400");
+    response.json(data);
+  } catch {
+    response.set("Cache-Control", "no-store").status(503).json({ error: "ICARM unavailable" });
+  }
+});
 
 app.get("/api/qtrace/live", async (_request, response) => {
   const result = await qtraceLive();
