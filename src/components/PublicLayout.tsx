@@ -124,6 +124,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             <Link to="/how-it-works">How it works</Link>
             <Link to="/foundry">90-day Foundry</Link>
             <Link to="/matching">DNA Matching</Link>
+            <a href="/qtrace/">QTrace · Elliptic Curves</a>
           </div>
           <div>
             <strong>Review</strong>
