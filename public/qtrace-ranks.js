@@ -16,12 +16,15 @@ window.createRankBoard = function ({panel, esc, external, clean, num, time}) {
   credit([8329,8351,8383,8503],['Francesco Naccarato'])
   credit([6743],[],'Claude')
   const milestones = [[28,'2006',11],[29,'2024',12],[30,'2026.08.20',273],[31,'2026.08.23',302],[32,'2026.10.15',4239]]
-  const labels = {curves:'곡선', people:'발견자', teams:'발견 팀', ai:'AI 기여', history:'기록 연표'}
+  const labels = {curves:'곡선', people:'발견자', teams:'발견 팀', ai:'AI 사용', history:'기록 연표'}
+  const headings = {curves:'ICARM 랭크 하한',people:'발견자가 명시된 기록',teams:'공동 발견 기록',ai:'AI 사용 기록',history:'랭크 하한 연표'}
+  const reported = '<span class="qr-reported" lang="en" title="ICARM 등재 · QTrace 자체 재검산 없음">reported</span>'
   const notes = {
-    curves:'같은 하한은 공동 순위입니다. 곡선 번호에서 독립점과 원문을 확인할 수 있습니다.',
-    people:'발견자가 명시된 사례만 집계합니다. 공동 발견은 각 사람에게 한 번씩 반영합니다.',
-    teams:'두 명 이상인 발견자 명단이 같은 경우만 한 팀으로 집계합니다.',
-    ai:'발견 또는 탐색에 AI를 썼다고 원문에 명시한 사례만 표시합니다. 제품명만 확인된 기록과 모델까지 확인된 기록은 따로 셉니다.'
+    curves:'곡선 번호를 누르면 ICARM 등록 내역이 열립니다. 같은 하한은 공동 순위입니다.',
+    people:'출처에서 발견자를 확인한 일부 사례입니다. 공동 발견은 각 사람에게 한 번씩 집계합니다.',
+    teams:'출처를 검토한 일부 사례 중 발견자가 두 명 이상이고 명단이 같은 기록을 묶었습니다.',
+    ai:'탐색이나 발견에 AI를 사용했다고 밝힌 일부 기록입니다. 사용 건수만으로 AI의 기여도나 성능을 판단할 수 없습니다.',
+    history:'2006년과 2024년은 기록표의 연도, 2026년은 ICARM 등록일(UTC)입니다. 이 날짜로 최초 발견자를 판단할 수 없습니다.'
   }
   let data, lastAttempt=0, pending=false, status='저장본', mode='curves', days=0, bound='', term='', page=0
   const offline=location.protocol==='file:', cache='qtrace:ranks:1', size=12
@@ -33,7 +36,7 @@ window.createRankBoard = function ({panel, esc, external, clean, num, time}) {
     if(!active())return
     $('#reload').disabled=pending
     $('#fresh').textContent='ICARM · '+(pending?'확인 중…':status)+' · '+time(data.at)
-    $('#summary').textContent='유리수체 ℚ   ·   곡선 '+num(data.rows.length)+'개   ·   최고 하한 ≥ '+data.rows[0][1]
+    $('#summary').textContent='유리수체 ℚ · ICARM 수록 곡선 '+num(data.rows.length)+'개'
   }
   async function refresh(manual=false){
     if(!data||offline||pending||(!manual&&Date.now()-lastAttempt<3600000))return
@@ -112,19 +115,38 @@ window.createRankBoard = function ({panel, esc, external, clean, num, time}) {
       return !query||clean([row.name,row.user,row.ai,...(row.ids||[row.id]).map(id=>'#'+id)].join(' ')).includes(query)
     })
   }
+  function saveRecords(){
+    const rows=entries()
+    if(mode!=='curves'||!rows.length)return
+    const snapshot={
+      format:'qtrace.icarm.lower-bounds.v1', source:source+'database.json',
+      attribution:'ICARM · NSF DMS 2425401', feed_at:data.at, saved_at:new Date().toISOString(),
+      scope:'Filtered ICARM records, one per rational isomorphism class. Bounds only. No independent QTrace verification.',
+      count:rows.length,
+      curves:rows.map(r=>({id:r.id,rank_lower_bound:r.rank,registered_at_utc:r.date,
+        submitter:r.user,evidence:'reported',url:source+'curve/'+r.id}))
+    }
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}))
+    link.download='qtrace-icarm-'+data.at.slice(0,10)+'-'+rows.length+'.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  }
   function renderList(){
     if(mode==='history')return
     const results=entries(), n=results.length, last=Math.max(0,Math.ceil(n/size)-1)
     page=Math.min(page,last)
     const curve=mode==='curves'
+    if(curve)$('#qr-save').disabled=n===0
+    $('#qr-peak').textContent=n?'조회 결과 최고 하한 ≥ '+results[0].rank:'조회 결과 없음'
     const body=results.slice(page*size,(page+1)*size).map(r=>{
       const label=curve?record(r.id):esc(r.name)
-      const tag=r.ai?'<span class="qr-ai">'+esc(r.ai)+'</span>':''
+      const tag=r.ai?'<span class="qr-ai">AI 사용 · '+esc(r.ai)+'</span>':''
       const meta=curve?esc(r.user):num(r.ids.length)+'건'
       const evidence=curve?r.date.slice(0,10).replaceAll('-','.'):r.ids.map(record).join(' ')
       return `<tr><td><span class="qr-place ${r.place===1?'qr-first':''}">${num(r.place)}</span></td>
         <td><strong>≥ ${r.rank}</strong></td>
-        <td class="qr-name">${label}${tag}<small>${meta} · ${evidence}</small></td>
+        <td class="qr-name">${label}${curve?reported:''}${tag}<small>${meta} · ${evidence}</small></td>
         <td class="qr-desktop">${meta}</td><td class="qr-desktop">${evidence}</td></tr>`
     }).join('')
     $('#qr-total').textContent=num(n)+(curve?'개 곡선':mode==='people'?'명':mode==='teams'?'개 팀':'개 AI 명칭')
@@ -136,20 +158,21 @@ window.createRankBoard = function ({panel, esc, external, clean, num, time}) {
   function render(){
     const curve=mode==='curves'
     const tabs=Object.entries(labels).map(([k,label])=>`<button type="button" data-rank-view="${k}" aria-pressed="${mode===k}">${label}</button>`).join('')
-    const top=data.rows[0][1]
     const board=`<div class="qr-tools">
       <input type="search" id="rank-search" aria-label="랭크 기록 검색" placeholder="${curve?'곡선 번호, 제출자, 발견자':'이름 또는 곡선 번호'}" value="${esc(term)}">
       <select id="qr-period" aria-label="UTC 등록 기간">${[0,7,30,90,365].map(d=>`<option value="${d}" ${days===d?'selected':''}>${d?'최근 '+d+'일':'전체 기간'}</option>`).join('')}</select>
       <select id="qr-bound" aria-label="등록된 하한"><option value="">모든 하한</option>${[...new Set(data.rows.map(r=>r[1]))].map(k=>`<option value="${k}" ${bound===String(k)?'selected':''}>하한 ${k}</option>`).join('')}</select>
-      <span id="qr-total" role="status"></span></div>
-      <table><thead><tr><th>순위</th><th>${curve?'랭크 하한':'최고 하한'}</th><th>${curve?'곡선 번호':labels[mode]}</th><th class="qr-desktop">${curve?'제출자':'발견 수'}</th><th class="qr-desktop">${curve?'등록일 (UTC)':'근거 곡선'}</th></tr></thead><tbody id="qr-results"></tbody></table>
+      <span id="qr-total" role="status"></span>
+      ${curve?'<button id="qr-save" title="모든 페이지의 조회 결과와 출처를 JSON으로 저장">JSON 저장 ↓</button>':''}</div>
+      <table><thead><tr><th>순위</th><th>${curve?'랭크 하한':'최고 하한'}</th><th>${curve?'곡선 번호':labels[mode]}</th><th class="qr-desktop">${curve?'제출자':mode==='ai'?'사용 기록 수':'기록 수'}</th><th class="qr-desktop">${curve?'등록일 (UTC)':'근거 곡선'}</th></tr></thead><tbody id="qr-results"></tbody></table>
       <div class="qr-nav"><button id="qr-prev">← 이전</button><span id="qr-page"></span><button id="qr-next">다음 →</button></div>`
     const history=mode==='history'?`<div class="qr-line">${milestones.slice().reverse().map(([k,date,id])=>
-      `<div><strong>≥ ${k}</strong><div><b>${esc(credits.get(id).names.join(' · '))}</b><br>${date} · ${record(id)} · ${external(dujella(k),'기록표 ↗')}</div></div>`).join('')}</div>`:''
+      `<div><strong>≥ ${k}</strong><div><b>${esc(credits.get(id).names.join(' · '))}</b><br>${date.length===4?'기록 연도':'등록일(UTC)'} ${date} · ${record(id)}${reported} · ${external(dujella(k),'기록표 ↗')}</div></div>`).join('')}</div>`:''
     panel.innerHTML=`<section id="qr-board">
-      <div class="qr-intro"><div><h2>${mode==='history'?'세계 기록의 변화':'세계 랭크 순위'}</h2>
-      <p>${notes[mode]||'2006년 이후 최고 하한을 처음 달성한 곡선입니다. 2026년은 ICARM 등록일(UTC) 기준입니다.'}</p></div>
-      <div class="qr-peak">최고 하한 <strong>≥ ${top}</strong> · ${data.rows.filter(r=>r[1]===top).length}개 곡선</div></div>
+      <div class="qr-intro"><div><h2>${headings[mode]}</h2>
+      <p>${notes[mode]}</p></div>
+      ${mode==='history'?'':'<div class="qr-peak" id="qr-peak"></div>'}</div>
+      <div class="qr-evidence">${reported} ICARM에 등재된 하한입니다. QTrace에서 독립성을 별도로 재검산하지 않았습니다. <a href="#method">검증 기준 ↗</a></div>
       <div class="qr-tabs">${tabs}</div>${mode==='history'?history:board}</section>
       <div class="qr-foot">${curve?'제출자와 발견자는 다를 수 있습니다.':mode==='history'?'역대 기록은 출처 검토 후 갱신합니다.':'출처를 검토한 일부 기록만 포함합니다.'} 하한은 정확한 랭크와 다를 수 있습니다.<br>
       ${external(source,'ICARM · NSF DMS 2425401')} · ${external('https://dujella.github.io/tors/rankhist.html','Dujella 기록표')} · <a href="#method">집계 기준</a></div>`
@@ -160,6 +183,7 @@ window.createRankBoard = function ({panel, esc, external, clean, num, time}) {
       }
     }
     if(mode==='history')return
+    if(curve)$('#qr-save').onclick=saveRecords
     $('#rank-search').oninput=e=>{term=e.target.value;page=0;renderList()}
     $('#qr-bound').onchange=e=>{bound=e.target.value;page=0;renderList()}
     $('#qr-period').onchange=e=>{days=Number(e.target.value);page=0;renderList()}
