@@ -30,7 +30,8 @@ share a place. Periods use UTC registration days ending on the feed date.
 Search and lower-bound filters preserve places within the selected period.
 
 The board checks the feed hourly while visible, with a browser cache and
-an embedded 2026-12-17 fallback. ICARM verifies independence. A lower bound
+an embedded 2026-12-19 fallback. Run `npm run update:ranks` to refresh that
+fallback and this date from the live feed. ICARM verifies independence. A lower bound
 is not an exact rank. Discoverer, team, AI and milestone entries are a
 reviewed subset in `public/qtrace-ranks.js`. Check the linked curve comments
 and [Dujella's record history](https://dujella.github.io/tors/rankhist.html)

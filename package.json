@@ -10,7 +10,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run && node --test server/lib/*.test.mjs"
+    "test": "vitest run && node --test server/lib/*.test.mjs",
+    "update:ranks": "node scripts/update-rank-seed.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^8.4.2",
