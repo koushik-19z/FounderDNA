@@ -24,7 +24,7 @@ window.createRankBoard = function ({panel, esc, external, clean, num, time}) {
     people:'출처에서 발견자를 확인한 일부 사례입니다. 공동 발견은 각 사람에게 한 번씩 집계합니다.',
     teams:'출처를 검토한 일부 사례 중 발견자가 두 명 이상이고 명단이 같은 기록을 묶었습니다.',
     ai:'탐색이나 발견에 AI를 사용했다고 밝힌 일부 기록입니다. 사용 건수만으로 AI의 기여도나 성능을 판단할 수 없습니다.',
-    history:'2006년과 2024년은 기록표의 연도, 2026년은 ICARM 등록일(UTC)입니다. 이 날짜로 최초 발견자를 판단할 수 없습니다.'
+    history:'2006년과 2024년은 기록표의 연도, 2026년은 ICARM 등록일(UTC)입니다. 이 날짜로 최초 발견자를 판단할 수 없습니다. 예: ICARM #398(랭크 ≥ 30)에는 Elkies·Klagsbrun의 2025년 9월 발견으로 적혀 있습니다.'
   }
   let data, lastAttempt=0, pending=false, status='저장본', mode='curves', days=0, bound='', term='', page=0
   const offline=location.protocol==='file:', cache='qtrace:ranks:1', size=12
